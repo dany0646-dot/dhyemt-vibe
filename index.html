@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>합주 연습 메트로놈</title>
+  <style>
+    :root {
+      --bg-dark: #09090b;
+      --bg-panel: #141418;
+      --bg-card: #1e1e24;
+      --yellow-main: #facc15;
+      --yellow-bright: #fef08a;
+      --yellow-glow: rgba(250, 204, 21, 0.45);
+      --yellow-dim: rgba(250, 204, 21, 0.14);
+      --red-stop: #ef4444;
+      --text-main: #fafafa;
+      --text-sub: #a1a1aa;
+      --border-color: #27272a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background-color 0.08s ease-out;
+    }
+
+    /* 강박(1박)일 때 무대 조명 플래시 효과 */
+    body.flash-strong {
+      background: radial-gradient(circle at 35% 50%, rgba(250, 204, 21, 0.32) 0%, #09090b 75%);
+    }
+
+    body.flash-weak {
+      background: radial-gradient(circle at 35% 50%, rgba(250, 204, 21, 0.1) 0%, #09090b 75%);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 32px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(20, 20, 24, 0.9);
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stage-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--yellow-main);
+      box-shadow: 0 0 14px var(--yellow-main);
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--yellow-main);
+    }
+
+    .badge {
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background-color: var(--yellow-dim);
+      color: var(--yellow-bright);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 28px;
+      padding: 28px 32px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* 왼쪽: 대형 무대 조명 박자 모니터 */
+    .stage-monitor {
+      background-color: var(--bg-panel);
+      border: 2px solid var(--border-color);
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 32px 24px;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      transition: border-color 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease;
+    }
+
+    .stage-monitor.strong-beat {
+      border-color: var(--yellow-main);
+      background: radial-gradient(circle at center, rgba(250, 204, 21, 0.28) 0%, var(--bg-panel) 78%);
+      box-shadow: 0 0 60px var(--yellow-glow), inset 0 0 40px rgba(250, 204, 21, 0.18);
+    }
+
+    .stage-monitor.weak-beat {
+      border-color: rgba(250, 204, 21, 0.45);
+      background: radial-gradient(circle at center, rgba(250, 204, 21, 0.1) 0%, var(--bg-panel) 78%);
+    }
+
+    .status-banner {
+      font-size: 1.65rem;
+      font-weight: 800;
+      padding: 10px 28px;
+      border-radius: 999px;
+      background-color: var(--bg-card);
+      color: var(--text-sub);
+      border: 1px solid var(--border-color);
+      letter-spacing: 0.02em;
+      transition: all 0.15s ease;
+    }
+
+    .status-banner.count-in {
+      background-color: var(--yellow-main);
+      color: #09090b;
+      border-color: var(--yellow-bright);
+      box-shadow: 0 0 24px var(--yellow-glow);
+    }
+
+    .status-banner.playing {
+      background-color: var(--yellow-dim);
+      color: var(--yellow-main);
+      border-color: var(--yellow-main);
+    }
+
+    .beat-number-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      width: 100%;
+    }
+
+    /* 교실 뒤에서도 선명하게 보이는 초대형 숫자 */
+    #beatNumber {
+      font-size: clamp(11rem, 23vw, 22rem);
+      font-weight: 900;
+      line-height: 0.95;
+      color: #3f3f46;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.06s cubic-bezier(0.2, 0.9, 0.3, 1.2), color 0.06s ease, text-shadow 0.06s ease;
+    }
+
+    #beatNumber.active-strong {
+      color: var(--yellow-main);
+      text-shadow: 0 0 45px rgba(250, 204, 21, 0.85), 0 0 90px rgba(250, 204, 21, 0.45);
+      transform: scale(1.08);
+    }
+
+    #beatNumber.active-weak {
+      color: var(--yellow-bright);
+      text-shadow: 0 0 24px rgba(254, 240, 138, 0.45);
+      transform: scale(1.02);
+    }
+
+    .beat-sub-label {
+      margin-top: 12px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      min-height: 2.2rem;
+    }
+
+    /* 하단 박자 조명 램프 */
+    .beat-lamps {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      padding-top: 12px;
+    }
+
+    .lamp {
+      flex: 1;
+      max-width: 90px;
+      height: 24px;
+      border-radius: 12px;
+      background-color: #27272a;
+      border: 2px solid #3f3f46;
+      transition: all 0.06s ease;
+    }
+
+    .lamp.first-beat {
+      height: 30px;
+      border-color: rgba(250, 204, 21, 0.5);
+    }
+
+    .lamp.lit-strong {
+      background-color: var(--yellow-main);
+      border-color: #ffffff;
+      box-shadow: 0 0 28px var(--yellow-main);
+      transform: scaleY(1.2);
+    }
+
+    .lamp.lit-weak {
+      background-color: var(--yellow-bright);
+      border-color: var(--yellow-main);
+      box-shadow: 0 0 16px rgba(254, 240, 138, 0.6);
+    }
+
+    /* 오른쪽: 조작 패널 */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 24px 28px;
+    }
+
+    .card-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tempo-hint {
+      font-size: 1.05rem;
+      color: var(--yellow-main);
+      font-weight: 700;
+    }
+
+    /* BPM 조절 영역 */
+    .bpm-display-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .bpm-step-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      border: 2px solid #3f3f46;
+      background-color: var(--bg-card);
+      color: var(--yellow-main);
+      font-size: 2.4rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .bpm-step-btn:hover {
+      border-color: var(--yellow-main);
+      background-color: #27272f;
+    }
+
+    .bpm-step-btn:active {
+      transform: scale(0.94);
+    }
+
+    .bpm-value-box {
+      text-align: center;
+      flex: 1;
+    }
+
+    #bpmValue {
+      font-size: 4.4rem;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bpm-unit {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* 전자칠판 터치용 굵은 슬라이더 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 18px;
+      border-radius: 999px;
+      background: #27272a;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--yellow-main);
+      border: 4px solid #09090b;
+      box-shadow: 0 0 16px var(--yellow-glow);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--yellow-main);
+      border: 4px solid #09090b;
+      box-shadow: 0 0 16px var(--yellow-glow);
+      cursor: pointer;
+    }
+
+    .bpm-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .preset-btn {
+      padding: 12px 8px;
+      border-radius: 14px;
+      border: 1px solid #3f3f46;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--yellow-main);
+      color: var(--yellow-main);
+    }
+
+    /* 박자표 선택 버튼 */
+    .meter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .meter-btn {
+      height: 76px;
+      border-radius: 18px;
+      border: 2px solid #3f3f46;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 1.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .meter-btn:hover {
+      border-color: rgba(250, 204, 21, 0.6);
+    }
+
+    .meter-btn.active {
+      background-color: var(--yellow-main);
+      color: #09090b;
+      border-color: var(--yellow-bright);
+      box-shadow: 0 0 24px var(--yellow-glow);
+    }
+
+    /* 메인 액션 버튼 영역 */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .action-btn {
+      height: 92px;
+      border-radius: 22px;
+      border: none;
+      font-size: 1.65rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn span.sub {
+      font-size: 0.95rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    #countInBtn {
+      grid-column: span 2;
+      background-color: var(--yellow-main);
+      color: #09090b;
+      box-shadow: 0 8px 28px var(--yellow-glow);
+    }
+
+    #countInBtn:hover {
+      filter: brightness(1.06);
+    }
+
+    #directStartBtn {
+      background-color: var(--bg-card);
+      color: var(--yellow-main);
+      border: 2px solid var(--yellow-main);
+    }
+
+    #directStartBtn:hover {
+      background-color: var(--yellow-dim);
+    }
+
+    #stopBtn {
+      background-color: #271517;
+      color: #fca5a5;
+      border: 2px solid var(--red-stop);
+    }
+
+    #stopBtn:hover {
+      background-color: var(--red-stop);
+      color: #ffffff;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 20px;
+      }
+
+      #beatNumber {
+        font-size: clamp(9rem, 32vw, 15rem);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-area">
+      <div class="stage-dot"></div>
+      <h1>합주 연습 메트로놈</h1>
+    </div>
+    <div class="badge">고등학교 2학년 관악·기악 합주용</div>
+  </header>
+
+  <main>
+    <!-- 왼쪽 대형 박자 표시기 -->
+    <section class="stage-monitor" id="stageMonitor">
+      <div class="status-banner" id="statusBanner">준비 완료 · 버튼을 눌러 시작하세요</div>
+
+      <div class="beat-number-wrapper">
+        <div id="beatNumber">1</div>
+        <div class="beat-sub-label" id="beatSubLabel">첫 박(강박)에서 노란 조명이 켜집니다</div>
+      </div>
+
+      <div class="beat-lamps" id="beatLamps"></div>
+    </section>
+
+    <!-- 오른쪽 조작 패널 -->
+    <section class="control-panel">
+      <!-- 빠르기 설정 -->
+      <div class="card">
+        <div class="card-label">
+          <span>1. 빠르기 (템포)</span>
+          <span class="tempo-hint" id="tempoName">보통 빠르기 (Moderato)</span>
+        </div>
+
+        <div class="bpm-display-row">
+          <button class="bpm-step-btn" id="bpmDownBtn" aria-label="빠르기 1 내리기">−</button>
+          <div class="bpm-value-box">
+            <div id="bpmValue">100</div>
+            <div class="bpm-unit">BPM (40 ~ 200)</div>
+          </div>
+          <button class="bpm-step-btn" id="bpmUpBtn" aria-label="빠르기 1 올리기">+</button>
+        </div>
+
+        <input type="range" id="bpmSlider" min="40" max="200" value="100" />
+
+        <div class="bpm-presets">
+          <button class="preset-btn" data-bpm="60">느리게 60</button>
+          <button class="preset-btn" data-bpm="80">조금 느리게 80</button>
+          <button class="preset-btn" data-bpm="100">보통 100</button>
+          <button class="preset-btn" data-bpm="120">빠르게 120</button>
+        </div>
+      </div>
+
+      <!-- 박자표 설정 -->
+      <div class="card">
+        <div class="card-label">
+          <span>2. 박자표 선택</span>
+          <span class="tempo-hint" id="meterHint">한 마디 4박 (강 - 약 - 중강 - 약)</span>
+        </div>
+
+        <div class="meter-grid">
+          <button class="meter-btn" data-beats="2" data-sub="4">2/4</button>
+          <button class="meter-btn" data-beats="3" data-sub="4">3/4</button>
+          <button class="meter-btn active" data-beats="4" data-sub="4">4/4</button>
+          <button class="meter-btn" data-beats="6" data-sub="8">6/8</button>
+        </div>
+      </div>
+
+      <!-- 시작 / 예비 박 / 정지 -->
+      <div class="card">
+        <div class="card-label">
+          <span>3. 연주 시작 및 정지</span>
+          <span class="tempo-hint">스페이스바: 예비 박 시작 / 정지</span>
+        </div>
+
+        <div class="action-grid">
+          <button class="action-btn" id="countInBtn">
+            <span>예비 박 후 시작</span>
+            <span class="sub">한 마디를 먼저 세어 준 뒤 합주를 시작합니다</span>
+          </button>
+
+          <button class="action-btn" id="directStartBtn">
+            <span>바로 시작</span>
+            <span class="sub">예비 박 없이 즉시 연주</span>
+          </button>
+
+          <button class="action-btn" id="stopBtn">
+            <span>정지</span>
+            <span class="sub">소리 및 조명 멈춤</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 상태 변수
+    let bpm = 100;
+    let beatsPerMeasure = 4;
+    let beatUnit = 4;
+    let isPlaying = false;
+    let isCountIn = false;
+    let currentBeat = 0; // 0부터 beatsPerMeasure - 1
+    let timerId = null;
+    let audioCtx = null;
+
+    // DOM 요소
+    const stageMonitor = document.getElementById('stageMonitor');
+    const statusBanner = document.getElementById('statusBanner');
+    const beatNumberEl = document.getElementById('beatNumber');
+    const beatSubLabel = document.getElementById('beatSubLabel');
+    const beatLampsEl = document.getElementById('beatLamps');
+
+    const bpmValueEl = document.getElementById('bpmValue');
+    const bpmSlider = document.getElementById('bpmSlider');
+    const bpmDownBtn = document.getElementById('bpmDownBtn');
+    const bpmUpBtn = document.getElementById('bpmUpBtn');
+    const tempoNameEl = document.getElementById('tempoName');
+    const meterHintEl = document.getElementById('meterHint');
+
+    const meterBtns = document.querySelectorAll('.meter-btn');
+    const presetBtns = document.querySelectorAll('.preset-btn');
+    const countInBtn = document.getElementById('countInBtn');
+    const directStartBtn = document.getElementById('directStartBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    // Web Audio API 초기화 및 메트로놈 클릭음 생성
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playClickSound(beatIndex, countInMode) {
+      ensureAudioContext();
+      const now = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      const isFirstBeat = beatIndex === 0;
+      const isSecondaryStrong = (beatsPerMeasure === 6 && beatIndex === 3);
+
+      // 예비 박일 때는 살짝 다른 톤으로 구분감 제공
+      if (countInMode) {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isFirstBeat ? 1150 : 760, now);
+      } else {
+        osc.type = isFirstBeat ? 'triangle' : 'sine';
+        if (isFirstBeat) {
+          osc.frequency.setValueAtTime(1320, now); // 강박: 높고 또렷한 소리
+        } else if (isSecondaryStrong) {
+          osc.frequency.setValueAtTime(980, now);  // 6/8박자 4번째 박 중강박
+        } else {
+          osc.frequency.setValueAtTime(780, now);  // 약박
+        }
+      }
+
+      const peakGain = isFirstBeat ? 0.95 : (isSecondaryStrong ? 0.65 : 0.45);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+
+    // 박자 램프 생성
+    function renderLamps() {
+      beatLampsEl.innerHTML = '';
+      for (let i = 0; i < beatsPerMeasure; i++) {
+        const lamp = document.createElement('div');
+        lamp.className = 'lamp' + (i === 0 ? ' first-beat' : '');
+        beatLampsEl.appendChild(lamp);
+      }
+    }
+
+    // 빠르기 용어 안내
+    function getTempoTerm(val) {
+      if (val < 60) return '매우 느리게 (Largo)';
+      if (val < 76) return '느리게 (Adagio)';
+      if (val < 96) return '걷는 빠르기 (Andante)';
+      if (val < 116) return '보통 빠르기 (Moderato)';
+      if (val < 144) return '빠르게 (Allegro)';
+      if (val < 176) return '매우 빠르게 (Vivace)';
+      return '가장 빠르게 (Presto)';
+    }
+
+    // BPM 업데이트
+    function updateBpm(newBpm) {
+      bpm = Math.min(200, Math.max(40, Number(newBpm)));
+      bpmValueEl.textContent = bpm;
+      bpmSlider.value = bpm;
+      tempoNameEl.textContent = getTempoTerm(bpm);
+
+      if (isPlaying) {
+        restartInterval();
+      }
+    }
+
+    // 박자표 업데이트
+    function updateMeter(beats, sub) {
+      beatsPerMeasure = Number(beats);
+      beatUnit = Number(sub);
+
+      meterBtns.forEach(btn => {
+        const match = Number(btn.dataset.beats) === beatsPerMeasure && Number(btn.dataset.sub) === beatUnit;
+        btn.classList.toggle('active', match);
+      });
+
+      const hints = {
+        '2/4': '한 마디 2박 (강 - 약)',
+        '3/4': '한 마디 3박 (강 - 약 - 약)',
+        '4/4': '한 마디 4박 (강 - 약 - 중강 - 약)',
+        '6/8': '한 마디 6박 (강 - 약 - 약 - 중강 - 약 - 약)'
+      };
+      meterHintEl.textContent = hints[`${beatsPerMeasure}/${beatUnit}`] || '';
+
+      renderLamps();
+
+      if (isPlaying) {
+        currentBeat = 0;
+        restartInterval();
+      } else {
+        beatNumberEl.textContent = '1';
+      }
+    }
+
+    // 한 박 실행 (소리 + 무대 조명 연출)
+    function triggerBeat() {
+      const displayBeat = currentBeat + 1;
+      const isFirst = currentBeat === 0;
+
+      // 소리 재생
+      playClickSound(currentBeat, isCountIn);
+
+      // 숫자 업데이트
+      beatNumberEl.textContent = displayBeat;
+
+      // 상태 배너 및 안내 문구
+      if (isCountIn) {
+        statusBanner.textContent = `예비 박 진행 중 (${displayBeat} / ${beatsPerMeasure})`;
+        statusBanner.className = 'status-banner count-in';
+        beatSubLabel.textContent = '다음 마디 1박부터 악기 연주를 시작하세요!';
+      } else {
+        statusBanner.textContent = `${beatsPerMeasure}/${beatUnit}박자 · ${bpm} BPM 연주 중`;
+        statusBanner.className = 'status-banner playing';
+        beatSubLabel.textContent = isFirst ? '★ 첫 박 (강박)' : `${displayBeat}번째 박`;
+      }
+
+      // 램프 점등
+      const lamps = beatLampsEl.querySelectorAll('.lamp');
+      lamps.forEach((lamp, idx) => {
+        lamp.classList.remove('lit-strong', 'lit-weak');
+        if (idx === currentBeat) {
+          lamp.classList.add(isFirst ? 'lit-strong' : 'lit-weak');
+        }
+      });
+
+      // 화면 전체 조명 플래시
+      stageMonitor.classList.remove('strong-beat', 'weak-beat');
+      beatNumberEl.classList.remove('active-strong', 'active-weak');
+      document.body.classList.remove('flash-strong', 'flash-weak');
+
+      // 리플로우 트리거로 매 박자마다 애니메이션 재실행
+      void beatNumberEl.offsetWidth;
+
+      if (isFirst) {
+        stageMonitor.classList.add('strong-beat');
+        beatNumberEl.classList.add('active-strong');
+        document.body.classList.add('flash-strong');
+      } else {
+        stageMonitor.classList.add('weak-beat');
+        beatNumberEl.classList.add('active-weak');
+        document.body.classList.add('flash-weak');
+      }
+
+      // 다음 박 인덱스 계산
+      currentBeat++;
+      if (currentBeat >= beatsPerMeasure) {
+        currentBeat = 0;
+        if (isCountIn) {
+          isCountIn = false;
+        }
+      }
+    }
+
+    function getIntervalMs() {
+      // 6/8박자도 설정한 BPM 템포에 맞춰 한 박씩 또렷하게 카운트
+      return (60 / bpm) * 1000;
+    }
+
+    function restartInterval() {
+      clearInterval(timerId);
+      triggerBeat();
+      timerId = setInterval(triggerBeat, getIntervalMs());
+    }
+
+    function startMetronome(withCountIn) {
+      ensureAudioContext();
+      clearInterval(timerId);
+      isPlaying = true;
+      isCountIn = withCountIn;
+      currentBeat = 0;
+      triggerBeat();
+      timerId = setInterval(triggerBeat, getIntervalMs());
+    }
+
+    function stopMetronome() {
+      isPlaying = false;
+      isCountIn = false;
+      clearInterval(timerId);
+      timerId = null;
+      currentBeat = 0;
+
+      statusBanner.textContent = '정지됨 · 다시 시작하려면 버튼을 누르세요';
+      statusBanner.className = 'status-banner';
+      beatNumberEl.textContent = '1';
+      beatNumberEl.classList.remove('active-strong', 'active-weak');
+      beatSubLabel.textContent = '첫 박(강박)에서 노란 조명이 켜집니다';
+
+      stageMonitor.classList.remove('strong-beat', 'weak-beat');
+      document.body.classList.remove('flash-strong', 'flash-weak');
+
+      const lamps = beatLampsEl.querySelectorAll('.lamp');
+      lamps.forEach(lamp => lamp.classList.remove('lit-strong', 'lit-weak'));
+    }
+
+    // 이벤트 연결
+    bpmSlider.addEventListener('input', (e) => updateBpm(e.target.value));
+    bpmDownBtn.addEventListener('click', () => updateBpm(bpm - 1));
+    bpmUpBtn.addEventListener('click', () => updateBpm(bpm + 1));
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => updateBpm(btn.dataset.bpm));
+    });
+
+    meterBtns.forEach(btn => {
+      btn.addEventListener('click', () => updateMeter(btn.dataset.beats, btn.dataset.sub));
+    });
+
+    countInBtn.addEventListener('click', () => startMetronome(true));
+    directStartBtn.addEventListener('click', () => startMetronome(false));
+    stopBtn.addEventListener('click', stopMetronome);
+
+    // 키보드 단축키 (전자칠판 리모컨/키보드 대응)
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (isPlaying) {
+          stopMetronome();
+        } else {
+          startMetronome(true);
+        }
+      } else if (e.code === 'ArrowUp' || e.code === 'ArrowRight') {
+        e.preventDefault();
+        updateBpm(bpm + 1);
+      } else if (e.code === 'ArrowDown' || e.code === 'ArrowLeft') {
+        e.preventDefault();
+        updateBpm(bpm - 1);
+      }
+    });
+
+    // 초기 렌더링
+    renderLamps();
+    updateBpm(100);
+  </script>
+</body>
+</html>
